@@ -1,0 +1,34 @@
+appId: dev.audiotovideo.creator
+productName: Audio-to-Video Creator
+directories:
+  buildResources: resources
+  output: dist
+asar: true
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources/ffmpeg/${os}-${arch}
+    to: ffmpeg/${os}-${arch}
+    filter:
+      - "**/*"
+  - from: resources/starter-loops
+    to: starter-loops
+    filter:
+      - "*.mp4"
+  - from: resources/licenses
+    to: licenses
+    filter:
+      - "**/*"
+afterAllArtifactBuild: scripts/check-installer-size.mjs
+mac:
+  target:
+    - dmg
+  category: public.app-category.video
+win:
+  target:
+    - nsis
+linux:
+  target:
+    - AppImage
+  category: AudioVideo
