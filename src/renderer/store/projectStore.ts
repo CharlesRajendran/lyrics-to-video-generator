@@ -41,6 +41,13 @@ interface ProjectStoreState extends EditableState {
   setMood: (moodId: MoodId) => void;
   setVisualMode: (mode: 'single-loop' | 'multi-flow') => void;
   toggleClipSelection: (assetId: string) => void;
+  updateClipTiming: (
+    clipIndex: number,
+    patch: { trimStartSec?: number; trimEndSec?: number; speed?: number }
+  ) => void;
+  splitClipAt: (clipIndex: number, splitOffsetSec?: number) => void;
+  reorderClips: (fromIndex: number, toIndex: number) => void;
+  removeClipAt: (clipIndex: number) => void;
   setTrim: (trimStartSec: number, trimEndSec: number) => void;
   setVolumePercent: (volumePercent: number) => void;
   setExportPreset: (presetId: ExportPresetId) => void;
@@ -86,7 +93,14 @@ export const useProjectStore = create<ProjectStoreState>()(
           // If adding a 2nd clip, automatically switch to multi-flow so previous clips are kept
           const nextClips = [
             ...existingClips,
-            { assetId: asset.id, orderIndex: existingClips.length }
+            {
+              clipId: `clip-${Date.now()}-${existingClips.length}`,
+              assetId: asset.id,
+              orderIndex: existingClips.length,
+              trimStartSec: 0,
+              trimEndSec: asset.durationSec,
+              speed: 1.0
+            }
           ];
           const nextMode = nextClips.length > 1 ? 'multi-flow' : state.ir.visual.mode;
           return {
@@ -121,7 +135,16 @@ export const useProjectStore = create<ProjectStoreState>()(
           state.starterLoops[0] ??
           state.localVisuals[0];
         const initialClips = preferredStarter
-          ? [{ assetId: preferredStarter.id, orderIndex: 0 }]
+          ? [
+              {
+                clipId: `clip-${Date.now()}-0`,
+                assetId: preferredStarter.id,
+                orderIndex: 0,
+                trimStartSec: 0,
+                trimEndSec: preferredStarter.durationSec,
+                speed: 1.0
+              }
+            ]
           : [];
 
         set({
@@ -162,7 +185,16 @@ export const useProjectStore = create<ProjectStoreState>()(
           if (!state.ir || state.isExporting) return state;
           const matchingStarter = state.starterLoops.find((l) => l.moods.includes(moodId));
           const clips = matchingStarter
-            ? [{ assetId: matchingStarter.id, orderIndex: 0 }]
+            ? [
+                {
+                  clipId: `clip-${Date.now()}-0`,
+                  assetId: matchingStarter.id,
+                  orderIndex: 0,
+                  trimStartSec: 0,
+                  trimEndSec: matchingStarter.durationSec,
+                  speed: 1.0
+                }
+              ]
             : state.ir.visual.clips;
           return {
             ir: {
@@ -190,11 +222,27 @@ export const useProjectStore = create<ProjectStoreState>()(
       toggleClipSelection: (assetId) =>
         set((state) => {
           if (!state.ir || state.isExporting) return state;
+          const asset =
+            state.starterLoops.find((a) => a.id === assetId) ??
+            state.localVisuals.find((a) => a.id === assetId);
+          const dur = asset?.durationSec ?? 8;
           if (state.ir.visual.mode === 'single-loop') {
             return {
               ir: {
                 ...state.ir,
-                visual: { ...state.ir.visual, clips: [{ assetId, orderIndex: 0 }] }
+                visual: {
+                  ...state.ir.visual,
+                  clips: [
+                    {
+                      clipId: `clip-${Date.now()}-0`,
+                      assetId,
+                      orderIndex: 0,
+                      trimStartSec: 0,
+                      trimEndSec: dur,
+                      speed: 1.0
+                    }
+                  ]
+                }
               }
             };
           }
@@ -202,14 +250,149 @@ export const useProjectStore = create<ProjectStoreState>()(
           let nextClips = exists
             ? state.ir.visual.clips.filter((c) => c.assetId !== assetId)
             : state.ir.visual.clips.length < MAX_MULTI_FLOW_CLIPS
-              ? [...state.ir.visual.clips, { assetId, orderIndex: state.ir.visual.clips.length }]
+              ? [
+                  ...state.ir.visual.clips,
+                  {
+                    clipId: `clip-${Date.now()}-${state.ir.visual.clips.length}`,
+                    assetId,
+                    orderIndex: state.ir.visual.clips.length,
+                    trimStartSec: 0,
+                    trimEndSec: dur,
+                    speed: 1.0
+                  }
+                ]
               : state.ir.visual.clips;
           if (nextClips.length === 0) {
-            nextClips = [{ assetId, orderIndex: 0 }];
+            nextClips = [
+              {
+                clipId: `clip-${Date.now()}-0`,
+                assetId,
+                orderIndex: 0,
+                trimStartSec: 0,
+                trimEndSec: dur,
+                speed: 1.0
+              }
+            ];
           } else {
             nextClips = nextClips.map((c, idx) => ({ ...c, orderIndex: idx }));
           }
           return { ir: { ...state.ir, visual: { ...state.ir.visual, clips: nextClips } } };
+        }),
+
+      updateClipTiming: (clipIndex, patch) =>
+        set((state) => {
+          if (!state.ir || state.isExporting) return state;
+          const target = state.ir.visual.clips[clipIndex];
+          if (!target) return state;
+          const asset =
+            state.starterLoops.find((a) => a.id === target.assetId) ??
+            state.localVisuals.find((a) => a.id === target.assetId);
+          const maxDur = asset?.durationSec ?? target.trimEndSec ?? 8;
+          const nextStart = Math.max(
+            0,
+            Math.min(patch.trimStartSec ?? target.trimStartSec ?? 0, maxDur - 0.5)
+          );
+          const nextEnd = Math.min(
+            maxDur,
+            Math.max(patch.trimEndSec ?? target.trimEndSec ?? maxDur, nextStart + 0.5)
+          );
+          const nextSpeed = Number(
+            Math.max(0.5, Math.min(3.0, patch.speed ?? target.speed ?? 1.0)).toFixed(2)
+          );
+
+          const nextClips = state.ir.visual.clips.map((c, idx) =>
+            idx === clipIndex
+              ? { ...c, trimStartSec: nextStart, trimEndSec: nextEnd, speed: nextSpeed }
+              : c
+          );
+          return { ir: { ...state.ir, visual: { ...state.ir.visual, clips: nextClips } } };
+        }),
+
+      splitClipAt: (clipIndex, splitOffsetSec) =>
+        set((state) => {
+          if (!state.ir || state.isExporting) return state;
+          if (state.ir.visual.clips.length >= MAX_MULTI_FLOW_CLIPS) return state;
+          const target = state.ir.visual.clips[clipIndex];
+          if (!target) return state;
+          const asset =
+            state.starterLoops.find((a) => a.id === target.assetId) ??
+            state.localVisuals.find((a) => a.id === target.assetId);
+          const start = target.trimStartSec ?? 0;
+          const end = target.trimEndSec ?? asset?.durationSec ?? 8;
+          const span = end - start;
+          if (span < 1.0) return state;
+
+          const splitPoint =
+            splitOffsetSec !== undefined &&
+            splitOffsetSec > start + 0.4 &&
+            splitOffsetSec < end - 0.4
+              ? splitOffsetSec
+              : Number((start + span / 2).toFixed(2));
+
+          const firstHalf = {
+            ...target,
+            clipId: target.clipId ?? `clip-${Date.now()}-a`,
+            trimStartSec: start,
+            trimEndSec: splitPoint
+          };
+          const secondHalf = {
+            ...target,
+            clipId: `clip-${Date.now()}-b`,
+            trimStartSec: splitPoint,
+            trimEndSec: end
+          };
+
+          const nextClips = [
+            ...state.ir.visual.clips.slice(0, clipIndex),
+            firstHalf,
+            secondHalf,
+            ...state.ir.visual.clips.slice(clipIndex + 1)
+          ].map((c, idx) => ({ ...c, orderIndex: idx }));
+
+          return {
+            ir: {
+              ...state.ir,
+              visual: { ...state.ir.visual, mode: 'multi-flow', clips: nextClips }
+            }
+          };
+        }),
+
+      reorderClips: (fromIndex, toIndex) =>
+        set((state) => {
+          if (!state.ir || state.isExporting) return state;
+          const clips = [...state.ir.visual.clips];
+          if (
+            fromIndex < 0 ||
+            toIndex < 0 ||
+            fromIndex >= clips.length ||
+            toIndex >= clips.length ||
+            fromIndex === toIndex
+          ) {
+            return state;
+          }
+          const [moved] = clips.splice(fromIndex, 1);
+          clips.splice(toIndex, 0, moved);
+          const reindexed = clips.map((c, idx) => ({ ...c, orderIndex: idx }));
+          return { ir: { ...state.ir, visual: { ...state.ir.visual, clips: reindexed } } };
+        }),
+
+      removeClipAt: (clipIndex) =>
+        set((state) => {
+          if (!state.ir || state.isExporting) return state;
+          if (state.ir.visual.clips.length <= 1) return state;
+          const remaining = state.ir.visual.clips
+            .filter((_, idx) => idx !== clipIndex)
+            .map((c, idx) => ({ ...c, orderIndex: idx }));
+          return {
+            ir: {
+              ...state.ir,
+              visual: {
+                ...state.ir.visual,
+                mode: remaining.length === 1 ? 'single-loop' : state.ir.visual.mode,
+                clips: remaining
+              }
+            }
+          };
         }),
 
       setTrim: (trimStartSec, trimEndSec) =>

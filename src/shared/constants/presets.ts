@@ -102,6 +102,34 @@ export const MOOD_CONFIGS: Record<MoodId, MoodConfig> = {
     starterLoopFile: 'fireplace-warm.mp4',
     defaultCrossfadeSec: 1.5,
     stillMotion: 'subtle-zoom'
+  },
+  'drifting-clouds': {
+    id: 'drifting-clouds',
+    labelKey: 'mood.driftingClouds',
+    starterLoopFile: 'drifting-clouds.mp4',
+    defaultCrossfadeSec: 2.0,
+    stillMotion: 'slow-pan'
+  },
+  'forest-waterfall': {
+    id: 'forest-waterfall',
+    labelKey: 'mood.forestWaterfall',
+    starterLoopFile: 'forest-waterfall.mp4',
+    defaultCrossfadeSec: 1.5,
+    stillMotion: 'zoom-in'
+  },
+  'starry-night': {
+    id: 'starry-night',
+    labelKey: 'mood.starryNight',
+    starterLoopFile: 'starry-night.mp4',
+    defaultCrossfadeSec: 2.0,
+    stillMotion: 'subtle-zoom'
+  },
+  'cozy-coffee': {
+    id: 'cozy-coffee',
+    labelKey: 'mood.cozyCoffee',
+    starterLoopFile: 'cozy-coffee.mp4',
+    defaultCrossfadeSec: 1.5,
+    stillMotion: 'subtle-zoom'
   }
 };
 

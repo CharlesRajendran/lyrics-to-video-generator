@@ -117,7 +117,7 @@ export class MediaIngestService {
         moods: [moodId],
         mediaType: 'video',
         source: 'bundled',
-        licenseType: 'CC0',
+        licenseType: 'Pixabay',
         localPath: filePath,
         durationSec,
         width,

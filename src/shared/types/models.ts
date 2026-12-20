@@ -6,7 +6,11 @@ export const MoodIdSchema = z.enum([
   'rain-cozy',
   'nature-drone',
   'ocean-ambient',
-  'fireplace-warm'
+  'fireplace-warm',
+  'drifting-clouds',
+  'forest-waterfall',
+  'starry-night',
+  'cozy-coffee'
 ]);
 export type MoodId = z.infer<typeof MoodIdSchema>;
 
@@ -37,6 +41,16 @@ export const VisualAssetSchema = z.object({
 });
 export type VisualAsset = z.infer<typeof VisualAssetSchema>;
 
+export const TimelineClipSchema = z.object({
+  clipId: z.string().min(1).optional(),
+  assetId: z.string().min(1),
+  orderIndex: z.number().int().min(0),
+  trimStartSec: z.number().min(0).optional(),
+  trimEndSec: z.number().positive().optional(),
+  speed: z.number().min(0.25).max(4.0).optional()
+});
+export type TimelineClip = z.infer<typeof TimelineClipSchema>;
+
 export const ProjectTimelineIRSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -56,15 +70,7 @@ export const ProjectTimelineIRSchema = z
       mode: z.enum(['single-loop', 'multi-flow']),
       moodId: MoodIdSchema,
       crossfadeSec: z.number().min(0).max(5),
-      clips: z
-        .array(
-          z.object({
-            assetId: z.string().min(1),
-            orderIndex: z.number().int().min(0)
-          })
-        )
-        .min(1)
-        .max(12)
+      clips: z.array(TimelineClipSchema).min(1).max(12)
     }),
     exportPresetId: ExportPresetIdSchema
   })

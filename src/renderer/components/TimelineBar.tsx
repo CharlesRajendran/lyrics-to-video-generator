@@ -4,6 +4,7 @@ import RegionsPlugin, { type Region } from 'wavesurfer.js/dist/plugins/regions.e
 import { useStore } from 'zustand';
 import { translate } from '../i18n';
 import { useProjectStore } from '../store/projectStore';
+import { VideoTimelineTrack } from './VideoTimelineTrack';
 
 export function TimelineBar() {
   const locale = useProjectStore((s) => s.locale);
@@ -131,6 +132,10 @@ export function TimelineBar() {
 
   return (
     <div className="panel">
+      <VideoTimelineTrack />
+      <div className="track-label" style={{ marginBottom: 6 }}>
+        Audio Track
+      </div>
       <div ref={containerRef} />
 
       <div className="timeline-controls">

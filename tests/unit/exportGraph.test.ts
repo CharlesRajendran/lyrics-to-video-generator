@@ -72,6 +72,15 @@ describe('exportEngine pure graph builders', () => {
     const vfArg = still[still.indexOf('-vf') + 1];
     expect(vfArg).toContain('s=1920x1080:fps=30');
     expect(vfArg).toContain('d=240');
+
+    const timed = buildNormalizeArgs('/tmp/in.mp4', '/tmp/out.mp4', 1280, 720, mockProfile, {
+      trimStartSec: 1.5,
+      trimEndSec: 6.5,
+      speed: 2.0
+    });
+    const timedVf = timed[timed.indexOf('-vf') + 1];
+    expect(timedVf).toContain('trim=start=1.500:end=6.500');
+    expect(timedVf).toContain('setpts=(PTS-STARTPTS)/2.000');
   });
 
   it('adds aac_adtstoasc for raw .aac stream-copy and alimiter for volume > 100%', () => {

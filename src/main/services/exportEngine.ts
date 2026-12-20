@@ -29,14 +29,37 @@ export function isClipPresetCompliant(asset: VisualAsset, targetWidth: number, t
   );
 }
 
+export interface ClipTimingOptions {
+  trimStartSec?: number;
+  trimEndSec?: number;
+  speed?: number;
+}
+
 export function buildNormalizeArgs(
   inputPath: string,
   outputPath: string,
   width: number,
   height: number,
-  profile: EncoderProfile
+  profile: EncoderProfile,
+  timing?: ClipTimingOptions
 ): string[] {
-  const baseFilter = `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=30,format=yuv420p,setsar=1`;
+  const speed = timing?.speed && timing.speed > 0 ? timing.speed : 1.0;
+  const trimParts: string[] = [];
+  if (
+    timing &&
+    ((timing.trimStartSec !== undefined && timing.trimStartSec > 0.001) ||
+      timing.trimEndSec !== undefined)
+  ) {
+    const start = (timing.trimStartSec ?? 0).toFixed(3);
+    const endPart = timing.trimEndSec !== undefined ? `:end=${timing.trimEndSec.toFixed(3)}` : '';
+    trimParts.push(`trim=start=${start}${endPart}`);
+  }
+  if (trimParts.length > 0 || Math.abs(speed - 1.0) > 0.005) {
+    trimParts.push(`setpts=(PTS-STARTPTS)/${speed.toFixed(3)}`);
+  }
+
+  const prefix = trimParts.length > 0 ? `${trimParts.join(',')},` : '';
+  const baseFilter = `${prefix}scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=30,format=yuv420p,setsar=1`;
   const vf = profile.videoFilterPrefix ? `${baseFilter},${profile.videoFilterPrefix}` : baseFilter;
   return [
     '-i',
@@ -303,42 +326,59 @@ export class ExportEngine {
     const targetDurationSec = Number((ir.audio.trimEndSec - ir.audio.trimStartSec).toFixed(3));
 
     try {
-      const orderedClips = [...ir.visual.clips]
+      const orderedEntries = [...ir.visual.clips]
         .sort((a, b) => a.orderIndex - b.orderIndex)
-        .map((c) => this.ingestService.getVisualAssetById(c.assetId))
-        .filter((a): a is VisualAsset => Boolean(a));
+        .map((clipSpec) => {
+          const asset = this.ingestService.getVisualAssetById(clipSpec.assetId);
+          if (!asset) return null;
+          const trimStartSec = Math.max(0, clipSpec.trimStartSec ?? 0);
+          const trimEndSec = Math.min(asset.durationSec, clipSpec.trimEndSec ?? asset.durationSec);
+          const speed = Math.max(0.25, Math.min(4.0, clipSpec.speed ?? 1.0));
+          const hasTimingEdit =
+            trimStartSec > 0.01 ||
+            Math.abs(trimEndSec - asset.durationSec) > 0.05 ||
+            Math.abs(speed - 1.0) > 0.005;
+          const effectiveDurationSec = Number(
+            Math.max(0.5, (trimEndSec - trimStartSec) / speed).toFixed(3)
+          );
+          return { asset, trimStartSec, trimEndSec, speed, hasTimingEdit, effectiveDurationSec };
+        })
+        .filter((e): e is NonNullable<typeof e> => Boolean(e));
 
-      if (orderedClips.length === 0) {
+      if (orderedEntries.length === 0) {
         throw Object.assign(new Error('No visual clips selected'), { code: 'INVALID_INPUT' });
       }
 
-      const activeClips =
-        ir.visual.mode === 'single-loop' ? [orderedClips[0]] : orderedClips.slice(0, 12);
+      const activeEntries =
+        ir.visual.mode === 'single-loop' ? [orderedEntries[0]] : orderedEntries.slice(0, 12);
 
       // Stage 1: Compliance fast-path or sequential normalization (preserved across Stage 2 fallback retries)
       const stage1Paths: string[] = [];
       const stage1Durations: number[] = [];
       const fuseSingleLoop =
-        activeClips.length === 1 && activeClips[0].mediaType === 'video';
+        activeEntries.length === 1 &&
+        activeEntries[0].asset.mediaType === 'video' &&
+        !activeEntries[0].hasTimingEdit;
 
       if (fuseSingleLoop) {
-        stage1Paths.push(activeClips[0].localPath);
-        stage1Durations.push(activeClips[0].durationSec);
+        stage1Paths.push(activeEntries[0].asset.localPath);
+        stage1Durations.push(activeEntries[0].effectiveDurationSec);
       } else {
         const primaryProfile = encoders[0];
-        for (let i = 0; i < activeClips.length; i++) {
-          const clip = activeClips[i];
+        for (let i = 0; i < activeEntries.length; i++) {
+          const entry = activeEntries[i];
+          const clip = entry.asset;
           onProgress({
             jobId,
             stage: 'normalize',
-            percent: Math.round((i / activeClips.length) * 25),
+            percent: Math.round((i / activeEntries.length) * 25),
             outTimeSec: 0,
             etaSec: null
           });
 
-          if (isClipPresetCompliant(clip, preset.width, preset.height)) {
+          if (!entry.hasTimingEdit && isClipPresetCompliant(clip, preset.width, preset.height)) {
             stage1Paths.push(clip.localPath);
-            stage1Durations.push(clip.durationSec);
+            stage1Durations.push(entry.effectiveDurationSec);
             continue;
           }
 
@@ -358,7 +398,14 @@ export class ExportEngine {
                   normOut,
                   preset.width,
                   preset.height,
-                  primaryProfile
+                  primaryProfile,
+                  entry.hasTimingEdit
+                    ? {
+                        trimStartSec: entry.trimStartSec,
+                        trimEndSec: entry.trimEndSec,
+                        speed: entry.speed
+                      }
+                    : undefined
                 );
 
           const normRes = await this.runner.runFfmpeg({
@@ -369,12 +416,15 @@ export class ExportEngine {
             throw Object.assign(new Error('Export cancelled'), { code: 'CANCELLED' });
           }
           if (normRes.exitCode !== 0) {
-            throw Object.assign(new Error(`Stage 1 normalization failed: ${normRes.stderrTail.slice(-5).join(' ')}`), {
-              code: 'FFMPEG_FAILED'
-            });
+            throw Object.assign(
+              new Error(`Stage 1 normalization failed: ${normRes.stderrTail.slice(-5).join(' ')}`),
+              {
+                code: 'FFMPEG_FAILED'
+              }
+            );
           }
           stage1Paths.push(normOut);
-          stage1Durations.push(clip.mediaType === 'image' ? 8 : clip.durationSec);
+          stage1Durations.push(clip.mediaType === 'image' ? 8 : entry.effectiveDurationSec);
         }
       }
 

@@ -137,7 +137,7 @@ export function MoodAndVisualPicker() {
 
       {activeTab === 'defaults' && (
         <div>
-          <div className="mood-grid">
+          <div className="mood-grid local-clips-scroll scroll-panel" style={{ maxHeight: 310 }}>
             {(Object.keys(MOOD_CONFIGS) as MoodId[]).map((moodId) => {
               const starter = starterLoops.find((l) => l.moods.includes(moodId));
               const isSelected = starter ? selectedIds.has(starter.id) : ir.visual.moodId === moodId;
@@ -159,7 +159,7 @@ export function MoodAndVisualPicker() {
                   </div>
                   <div style={{ marginTop: 4 }}>
                     <span className="badge">{translate(locale, 'visual.badgeVideo')}</span>
-                    <span className="badge">CC0</span>
+                    <span className="badge">{starter?.licenseType ?? 'Pixabay'}</span>
                   </div>
                 </button>
               );
