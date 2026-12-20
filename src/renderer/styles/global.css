@@ -403,3 +403,24 @@ body {
 .queue-remove:hover {
   color: #fff;
 }
+
+.pixabay-thumb-wrap {
+  cursor: pointer;
+}
+
+.pixabay-play-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  pointer-events: none;
+}

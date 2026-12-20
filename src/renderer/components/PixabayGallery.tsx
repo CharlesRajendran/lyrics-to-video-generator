@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MAX_MULTI_FLOW_CLIPS } from '../../shared/constants/presets';
 import type { PixabayKeyStatus, PixabayVideoHit } from '../../shared/types/models';
 import { translate } from '../i18n';
@@ -35,6 +35,25 @@ export function PixabayGallery() {
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [previewingId, setPreviewingId] = useState<number | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+
+  const startHoverPreview = (hitId: number): void => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+    }
+    hoverTimerRef.current = window.setTimeout(() => {
+      setPreviewingId(hitId);
+    }, 250);
+  };
+
+  const stopHoverPreview = (hitId: number): void => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setPreviewingId((curr) => (curr === hitId ? null : curr));
+  };
 
   useEffect(() => {
     void (async () => {
@@ -230,8 +249,31 @@ export function PixabayGallery() {
                       key={hit.id}
                       className={`pixabay-card ${isAdded ? 'pixabay-card-selected' : ''}`}
                     >
-                      <div className="pixabay-thumb-wrap">
-                        <img src={hit.thumbnailUrl} alt={hit.tags} className="pixabay-thumb" />
+                      <div
+                        className="pixabay-thumb-wrap"
+                        onMouseEnter={() => startHoverPreview(hit.id)}
+                        onMouseLeave={() => stopHoverPreview(hit.id)}
+                        onClick={() =>
+                          setPreviewingId((curr) => (curr === hit.id ? null : hit.id))
+                        }
+                        title="Hover or click to preview"
+                      >
+                        {previewingId === hit.id ? (
+                          <video
+                            src={hit.previewUrl}
+                            poster={hit.thumbnailUrl}
+                            className="pixabay-thumb"
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                          />
+                        ) : (
+                          <>
+                            <img src={hit.thumbnailUrl} alt={hit.tags} className="pixabay-thumb" />
+                            <span className="pixabay-play-badge">▶</span>
+                          </>
+                        )}
                         <span className="pixabay-duration">{hit.duration}s</span>
                       </div>
                       <div className="pixabay-meta">

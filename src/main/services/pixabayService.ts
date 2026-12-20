@@ -75,11 +75,15 @@ export function normalizePixabayHits(raw: RawPixabayResponse): {
       chosen.thumbnail;
     if (!thumb) continue;
 
+    const previewUrl =
+      item.videos.tiny?.url || item.videos.small?.url || item.videos.medium?.url || chosen.url;
+
     hits.push({
       id: item.id,
       tags: item.tags ?? '',
       duration: Math.max(1, Number(item.duration ?? 8)),
       thumbnailUrl: thumb,
+      previewUrl,
       videoUrl: chosen.url,
       width: chosen.width,
       height: chosen.height,

@@ -84,5 +84,6 @@ describe('main service helpers', () => {
     expect(res.hits[0].id).toBe(12345);
     expect(res.hits[0].width).toBe(1920);
     expect(res.hits[0].videoUrl).toContain('12345_large.mp4');
+    expect(res.hits[0].previewUrl).toContain('12345_large.mp4');
   });
 });

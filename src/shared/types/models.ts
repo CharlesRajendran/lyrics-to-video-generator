@@ -112,6 +112,7 @@ export const PixabayVideoHitSchema = z.object({
   tags: z.string(),
   duration: z.number().positive(),
   thumbnailUrl: z.string().url(),
+  previewUrl: z.string().url(),
   videoUrl: z.string().url(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
