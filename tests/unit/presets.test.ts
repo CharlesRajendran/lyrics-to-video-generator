@@ -3,6 +3,7 @@ import {
   canStreamCopyAudio,
   DISK_HEADROOM_MULTIPLIER,
   estimateExportBytes,
+  EXPORT_PRESETS,
   LONG_AUDIO_WARN_SEC,
   MAX_AUDIO_DURATION_SEC,
   MAX_MULTI_FLOW_CLIPS,
@@ -45,15 +46,20 @@ describe('presets & audio branching', () => {
     expect(DISK_HEADROOM_MULTIPLIER).toBe(2.5);
   });
 
-  it('estimates 5-minute 720p and 1080p sizes with 1.03 overhead multiplier', () => {
+  it('estimates 5-minute 720p, 1080p, and 9:16 Shorts portrait sizes with 1.03 overhead multiplier', () => {
     const ir720 = makeIr({ exportPresetId: 'youtube-720p' });
     const ir1080 = makeIr({ exportPresetId: 'youtube-1080p' });
+    const irShorts = makeIr({ exportPresetId: 'youtube-shorts-1080p' });
 
     const mb720 = estimateExportBytes(ir720) / 1_000_000;
     const mb1080 = estimateExportBytes(ir1080) / 1_000_000;
+    const mbShorts = estimateExportBytes(irShorts) / 1_000_000;
 
     expect(mb720).toBeCloseTo(145.08, 1);
     expect(mb1080).toBeCloseTo(241.64, 1);
+    expect(mbShorts).toBeCloseTo(241.64, 1);
+    expect(EXPORT_PRESETS['youtube-shorts-1080p'].width).toBe(1080);
+    expect(EXPORT_PRESETS['youtube-shorts-1080p'].height).toBe(1920);
   });
 
   it('allows stream copy only for unedited AAC at 100% volume (re-encodes MP3 for QuickTime compatibility)', () => {

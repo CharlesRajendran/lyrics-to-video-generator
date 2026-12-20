@@ -39,6 +39,16 @@ export const EXPORT_PRESETS: Record<ExportPresetId, ExportPresetConfig> = {
     videoBitrateKbps: 6000,
     maxrateKbps: 7200,
     bufsizeKbps: 12000
+  },
+  'youtube-shorts-1080p': {
+    id: 'youtube-shorts-1080p',
+    labelKey: 'export.preset.shorts1080p',
+    width: 1080,
+    height: 1920,
+    fps: 30,
+    videoBitrateKbps: 6000,
+    maxrateKbps: 7200,
+    bufsizeKbps: 12000
   }
 };
 

@@ -28,6 +28,7 @@
   "export.title": "Export for YouTube",
   "export.preset.720p": "Smaller File / Fast Upload (720p)",
   "export.preset.1080p": "Standard YouTube (1080p)",
+  "export.preset.shorts1080p": "Mobile Portrait / Shorts (9:16 · 1080×1920)",
   "export.estimatedSize": "Estimated size",
   "export.button": "Export Video",
   "export.cancel": "Cancel Export",

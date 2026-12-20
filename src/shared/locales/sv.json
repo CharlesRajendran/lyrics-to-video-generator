@@ -28,6 +28,7 @@
   "export.title": "Exportera för YouTube",
   "export.preset.720p": "Mindre fil / Snabb uppladdning (720p)",
   "export.preset.1080p": "Standard YouTube (1080p)",
+  "export.preset.shorts1080p": "Mobil stående / Shorts (9:16 · 1080×1920)",
   "export.estimatedSize": "Beräknad storlek",
   "export.button": "Exportera video",
   "export.cancel": "Avbryt export",

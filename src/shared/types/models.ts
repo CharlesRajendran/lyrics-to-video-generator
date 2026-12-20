@@ -13,7 +13,11 @@ export type MoodId = z.infer<typeof MoodIdSchema>;
 export const LocaleCodeSchema = z.enum(['en', 'ta', 'sv']);
 export type LocaleCode = z.infer<typeof LocaleCodeSchema>;
 
-export const ExportPresetIdSchema = z.enum(['youtube-720p', 'youtube-1080p']);
+export const ExportPresetIdSchema = z.enum([
+  'youtube-720p',
+  'youtube-1080p',
+  'youtube-shorts-1080p'
+]);
 export type ExportPresetId = z.infer<typeof ExportPresetIdSchema>;
 
 export const VisualAssetSchema = z.object({

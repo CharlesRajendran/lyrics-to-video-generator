@@ -41,11 +41,15 @@ export function VideoPreview() {
     }
   }, [isPlaying, activeAsset]);
 
+  const isPortraitPreset = ir?.exportPresetId === 'youtube-shorts-1080p';
+
   if (!activeAsset) {
     return (
       <div className="panel">
-        <div className="preview-stage">
-          <span style={{ color: 'var(--muted)' }}>16:9 Preview</span>
+        <div className={`preview-stage ${isPortraitPreset ? 'preview-stage-portrait' : ''}`}>
+          <span style={{ color: 'var(--muted)' }}>
+            {isPortraitPreset ? '9:16 Portrait Preview' : '16:9 Preview'}
+          </span>
         </div>
       </div>
     );
@@ -55,7 +59,7 @@ export function VideoPreview() {
 
   return (
     <div className="panel">
-      <div className="preview-stage">
+      <div className={`preview-stage ${isPortraitPreset ? 'preview-stage-portrait' : ''}`}>
         {activeAsset.mediaType === 'image' ? (
           <img className="preview-media" src={mediaUrl} alt={activeAsset.titleKey} />
         ) : (

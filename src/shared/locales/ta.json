@@ -28,6 +28,7 @@
   "export.title": "YouTube-க்கு ஏற்றுமதி செய்",
   "export.preset.720p": "சிறிய கோப்பு / வேகப் பதிவேற்றம் (720p)",
   "export.preset.1080p": "சாதாரண YouTube (1080p)",
+  "export.preset.shorts1080p": "மொபைல் செங்குத்து / Shorts (9:16 · 1080×1920)",
   "export.estimatedSize": "மதிப்பிடப்பட்ட அளவு",
   "export.button": "வீடியோவை ஏற்றுமதி செய்",
   "export.cancel": "ஏற்றுமதியை ரத்து செய்",
