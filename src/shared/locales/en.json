@@ -7,7 +7,7 @@
   "dropzone.hint": "Supports MP3, WAV, M4A, AAC, OGG, OPUS, and FLAC audio files. Your original file is never modified.",
   "dropzone.button": "Choose Audio File",
   "dropzone.longAudioWarning": "This recording is over 15 minutes. Export may take longer and require extra free disk space.",
-  "mood.sectionTitle": "Choose a Visual Mood",
+  "mood.sectionTitle": "Choose a Visual",
   "mood.calmAsmr": "Calm & ASMR",
   "mood.nightDrive": "Night Drive",
   "mood.rainCozy": "Cozy Rain",

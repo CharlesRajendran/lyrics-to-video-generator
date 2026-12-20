@@ -7,7 +7,7 @@
   "dropzone.hint": "Stöder ljudfilerna MP3, WAV, M4A, AAC, OGG, OPUS och FLAC. Din originalfil ändras aldrig.",
   "dropzone.button": "Välj ljudfil",
   "dropzone.longAudioWarning": "Inspelningen är längre än 15 minuter. Exporten kan ta längre tid och kräva mer diskutrymme.",
-  "mood.sectionTitle": "Välj stämning",
+  "mood.sectionTitle": "Välj bild eller video",
   "mood.calmAsmr": "Lugnt & ASMR",
   "mood.nightDrive": "Nattkörning",
   "mood.rainCozy": "Mysigt regn",

@@ -13,7 +13,12 @@ const QUICK_TAGS = [
   'calm clouds'
 ];
 
-export function PixabayGallery() {
+interface PixabayGalleryProps {
+  embedded?: boolean;
+  onKeyStatusChange?: (configured: boolean) => void;
+}
+
+export function PixabayGallery({ embedded = false, onKeyStatusChange }: PixabayGalleryProps) {
   const locale = useProjectStore((s) => s.locale);
   const ir = useProjectStore((s) => s.ir);
   const isExporting = useProjectStore((s) => s.isExporting);
@@ -80,6 +85,7 @@ export function PixabayGallery() {
       return;
     }
     setKeyStatus(res.data);
+    onKeyStatusChange?.(res.data.configured);
     setApiKeyInput('');
     setShowKeyForm(false);
   };
@@ -89,6 +95,7 @@ export function PixabayGallery() {
     const res = await window.creatorApi.clearPixabayKey();
     if (res.ok) {
       setKeyStatus(res.data);
+      onKeyStatusChange?.(res.data.configured);
       setHits([]);
       setTotalHits(0);
       setPage(1);
@@ -145,17 +152,17 @@ export function PixabayGallery() {
   const canLoadMore = hits.length > 0 && hits.length < totalHits;
 
   return (
-    <div className="panel">
+    <div className={embedded ? 'embedded-gallery' : 'panel'}>
       <div className="gallery-header">
         <div>
-          <h3 style={{ margin: 0 }}>{translate(locale, 'pixabay.title')}</h3>
-          <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: 'var(--muted)' }}>
+          {!embedded && <h3 style={{ margin: 0 }}>{translate(locale, 'pixabay.title')}</h3>}
+          <p style={{ margin: embedded ? 0 : '4px 0 0', fontSize: '0.8rem', color: 'var(--muted)' }}>
             {translate(locale, 'pixabay.credit')}
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {ir && (
+          {!embedded && ir && (
             <span className="badge">
               Selected: {selectedCount} / {MAX_MULTI_FLOW_CLIPS}
             </span>
@@ -168,6 +175,7 @@ export function PixabayGallery() {
           <button
             type="button"
             className="btn btn-secondary"
+            style={{ padding: '6px 10px', fontSize: '0.82rem' }}
             onClick={() => setShowKeyForm((prev) => !prev)}
           >
             {translate(locale, 'pixabay.apiKeyToggle')}

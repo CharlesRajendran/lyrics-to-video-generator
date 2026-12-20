@@ -446,3 +446,53 @@ body {
   opacity: 1;
   text-decoration: underline;
 }
+
+.visual-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.visual-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--panel-border);
+  margin: 4px 0 12px;
+}
+
+.visual-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.visual-tab:hover {
+  color: var(--text);
+}
+
+.visual-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.embedded-gallery .pixabay-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  max-height: 320px;
+}
+
+.workspace-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.embedded-gallery .pixabay-grid {
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  max-height: 300px;
+}

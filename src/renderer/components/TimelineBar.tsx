@@ -168,7 +168,7 @@ export function TimelineBar() {
           disabled={isExporting || pastCount === 0}
           onClick={() => useProjectStore.temporal.getState().undo()}
         >
-          {translate(locale, 'timeline.undo')} ({pastCount})
+          {translate(locale, 'timeline.undo')}
         </button>
         <button
           type="button"
@@ -176,7 +176,7 @@ export function TimelineBar() {
           disabled={isExporting || futureCount === 0}
           onClick={() => useProjectStore.temporal.getState().redo()}
         >
-          {translate(locale, 'timeline.redo')} ({futureCount})
+          {translate(locale, 'timeline.redo')}
         </button>
       </div>
     </div>
