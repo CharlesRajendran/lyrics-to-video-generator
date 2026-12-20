@@ -57,13 +57,6 @@ export function App() {
               <option value="sv">Svenska (Swedish)</option>
             </select>
           </label>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => void window.creatorApi.openLogsFolder()}
-          >
-            {translate(locale, 'app.openLogs')}
-          </button>
         </div>
       </header>
 
@@ -103,6 +96,16 @@ export function App() {
       )}
 
       <PixabayGallery />
+
+      <footer className="app-footer">
+        <button
+          type="button"
+          className="link-subtle"
+          onClick={() => void window.creatorApi.openLogsFolder()}
+        >
+          {translate(locale, 'app.openLogs')}
+        </button>
+      </footer>
     </div>
   );
 }
