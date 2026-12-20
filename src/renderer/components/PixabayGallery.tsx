@@ -60,6 +60,13 @@ export function PixabayGallery({ embedded = false, onKeyStatusChange }: PixabayG
     setPreviewingId((curr) => (curr === hitId ? null : curr));
   };
 
+  const autoLoadedRef = useRef(false);
+
+  const pickRandomAsmrQuery = (): string => {
+    const pool = [...QUICK_TAGS, 'calm nature', 'asmr relaxing'];
+    return pool[Math.floor(Math.random() * pool.length)];
+  };
+
   useEffect(() => {
     void (async () => {
       const res = await window.creatorApi.getPixabayKeyStatus();
@@ -67,9 +74,16 @@ export function PixabayGallery({ embedded = false, onKeyStatusChange }: PixabayG
         setKeyStatus(res.data);
         if (!res.data.configured) {
           setShowKeyForm(true);
+        } else if (!autoLoadedRef.current) {
+          autoLoadedRef.current = true;
+          const randomTag = pickRandomAsmrQuery();
+          setQuery(randomTag);
+          void runSearch(randomTag, 1, false);
         }
       }
     })();
+    // Run once on mount to check key status and preload sample ASMR clips
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedIds = new Set(ir?.visual.clips.map((c) => c.assetId) ?? []);
@@ -88,6 +102,11 @@ export function PixabayGallery({ embedded = false, onKeyStatusChange }: PixabayG
     onKeyStatusChange?.(res.data.configured);
     setApiKeyInput('');
     setShowKeyForm(false);
+    if (res.data.configured) {
+      const randomTag = pickRandomAsmrQuery();
+      setQuery(randomTag);
+      void runSearch(randomTag, 1, false);
+    }
   };
 
   const handleClearKey = async (): Promise<void> => {

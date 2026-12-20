@@ -5,6 +5,8 @@ import { translate } from '../i18n';
 import { useProjectStore } from '../store/projectStore';
 import { PixabayGallery } from './PixabayGallery';
 
+type VisualTab = 'defaults' | 'pixabay' | 'import';
+
 export function MoodAndVisualPicker() {
   const locale = useProjectStore((s) => s.locale);
   const ir = useProjectStore((s) => s.ir);
@@ -19,7 +21,7 @@ export function MoodAndVisualPicker() {
   const setErrorKey = useProjectStore((s) => s.setErrorKey);
 
   const [hasPixabayKey, setHasPixabayKey] = useState(false);
-  const [activeTab, setActiveTab] = useState<'defaults' | 'pixabay'>('defaults');
+  const [activeTab, setActiveTab] = useState<VisualTab>('defaults');
 
   useEffect(() => {
     void (async () => {
@@ -48,6 +50,19 @@ export function MoodAndVisualPicker() {
   };
 
   const allAssets = [...starterLoops, ...localVisuals];
+  const importedOnly = localVisuals.filter((v) => v.source === 'local');
+
+  const tabs: Array<{ id: VisualTab; label: string }> = hasPixabayKey
+    ? [
+        { id: 'pixabay', label: 'Stock Gallery (Pixabay)' },
+        { id: 'defaults', label: 'Built-in' },
+        { id: 'import', label: 'Import' }
+      ]
+    : [
+        { id: 'defaults', label: 'Built-in' },
+        { id: 'pixabay', label: 'Stock Gallery (Pixabay)' },
+        { id: 'import', label: 'Import' }
+      ];
 
   return (
     <div className="panel">
@@ -108,44 +123,19 @@ export function MoodAndVisualPicker() {
       )}
 
       <div className="visual-tabs">
-        {hasPixabayKey ? (
-          <>
-            <button
-              type="button"
-              className={`visual-tab ${activeTab === 'pixabay' ? 'active' : ''}`}
-              onClick={() => setActiveTab('pixabay')}
-            >
-              Stock Gallery (Pixabay)
-            </button>
-            <button
-              type="button"
-              className={`visual-tab ${activeTab === 'defaults' ? 'active' : ''}`}
-              onClick={() => setActiveTab('defaults')}
-            >
-              Built-in &amp; Local
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              className={`visual-tab ${activeTab === 'defaults' ? 'active' : ''}`}
-              onClick={() => setActiveTab('defaults')}
-            >
-              Built-in &amp; Local
-            </button>
-            <button
-              type="button"
-              className={`visual-tab ${activeTab === 'pixabay' ? 'active' : ''}`}
-              onClick={() => setActiveTab('pixabay')}
-            >
-              Stock Gallery (Pixabay)
-            </button>
-          </>
-        )}
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`visual-tab ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {activeTab === 'defaults' ? (
+      {activeTab === 'defaults' && (
         <div>
           <div className="mood-grid">
             {(Object.keys(MOOD_CONFIGS) as MoodId[]).map((moodId) => {
@@ -176,9 +166,32 @@ export function MoodAndVisualPicker() {
             })}
           </div>
 
-          {localVisuals.length > 0 && (
-            <div className="mood-grid local-clips-scroll scroll-panel">
-              {localVisuals.map((asset) => {
+          {starterLoops.length === 0 && (
+            <p style={{ color: 'var(--muted)', fontSize: '0.85rem', marginTop: 10 }}>
+              No bundled starter loops detected yet; switch to Import or Stock Gallery.
+            </p>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'pixabay' && (
+        <PixabayGallery embedded onKeyStatusChange={(configured) => setHasPixabayKey(configured)} />
+      )}
+
+      {activeTab === 'import' && (
+        <div>
+          <button
+            type="button"
+            className="btn"
+            disabled={isExporting}
+            onClick={() => void handleImportLocal()}
+          >
+            {translate(locale, 'visual.importLocal')}
+          </button>
+
+          {importedOnly.length > 0 ? (
+            <div className="mood-grid local-clips-scroll scroll-panel" style={{ marginTop: 12 }}>
+              {importedOnly.map((asset) => {
                 const isSelected = selectedIds.has(asset.id);
                 return (
                   <button
@@ -196,7 +209,6 @@ export function MoodAndVisualPicker() {
                           asset.mediaType === 'image' ? 'visual.badgePhoto' : 'visual.badgeVideo'
                         )}
                       </span>
-                      {asset.source === 'pixabay' && <span className="badge">Pixabay</span>}
                       {asset.isLowRes && (
                         <span className="badge badge-warn">
                           {translate(locale, 'visual.warnLowRes')}
@@ -212,26 +224,12 @@ export function MoodAndVisualPicker() {
                 );
               })}
             </div>
-          )}
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={isExporting}
-            onClick={() => void handleImportLocal()}
-          >
-            {translate(locale, 'visual.importLocal')}
-          </button>
-
-          {allAssets.length === 0 && (
-            <p style={{ color: 'var(--muted)', fontSize: '0.85rem', marginTop: 10 }}>
-              No bundled starter loops detected yet; import any local video or photo to preview and
-              export.
+          ) : (
+            <p style={{ color: 'var(--muted)', fontSize: '0.85rem', marginTop: 12 }}>
+              Import MP4, MOV, WebM videos or JPG, PNG, WebP photos from your computer.
             </p>
           )}
         </div>
-      ) : (
-        <PixabayGallery embedded onKeyStatusChange={(configured) => setHasPixabayKey(configured)} />
       )}
     </div>
   );
