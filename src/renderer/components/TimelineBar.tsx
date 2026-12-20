@@ -14,6 +14,7 @@ export function TimelineBar() {
   const setTrim = useProjectStore((s) => s.setTrim);
   const setVolumePercent = useProjectStore((s) => s.setVolumePercent);
   const setPlayback = useProjectStore((s) => s.setPlayback);
+  const registerPlaybackController = useProjectStore((s) => s.registerPlaybackController);
 
   const pastCount = useStore(useProjectStore.temporal, (s) => s.pastStates.length);
   const futureCount = useStore(useProjectStore.temporal, (s) => s.futureStates.length);
@@ -97,8 +98,17 @@ export function TimelineBar() {
     ws.on('finish', () => setPlayback(0, false));
 
     waveSurferRef.current = ws;
+    registerPlaybackController({
+      togglePlay: () => {
+        void ws.playPause();
+      },
+      seekTo: (timeSec) => {
+        ws.setTime(timeSec);
+      }
+    });
 
     return () => {
+      registerPlaybackController(null);
       ws.destroy();
       void audioCtx.close();
       waveSurferRef.current = null;

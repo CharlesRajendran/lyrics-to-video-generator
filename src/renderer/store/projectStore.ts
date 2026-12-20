@@ -20,6 +20,11 @@ interface EditableState {
   ir: ProjectTimelineIR | null;
 }
 
+export interface PlaybackController {
+  togglePlay: () => void;
+  seekTo: (timeSec: number) => void;
+}
+
 interface ProjectStoreState extends EditableState {
   locale: LocaleCode;
   starterLoops: VisualAsset[];
@@ -32,6 +37,7 @@ interface ProjectStoreState extends EditableState {
   errorKey: string | null;
   playbackTimeSec: number;
   isPlaying: boolean;
+  playbackController: PlaybackController | null;
 
   setLocale: (locale: LocaleCode) => void;
   setStarterLoops: (loops: VisualAsset[]) => void;
@@ -56,6 +62,9 @@ interface ProjectStoreState extends EditableState {
   setExportResult: (outputPath: string | null, encoder: EncoderCapability | null) => void;
   setErrorKey: (key: string | null) => void;
   setPlayback: (timeSec: number, isPlaying: boolean) => void;
+  registerPlaybackController: (controller: PlaybackController | null) => void;
+  togglePlayback: () => void;
+  seekPlayback: (timeSec: number) => void;
 }
 
 export const useProjectStore = create<ProjectStoreState>()(
@@ -73,6 +82,7 @@ export const useProjectStore = create<ProjectStoreState>()(
       errorKey: null,
       playbackTimeSec: 0,
       isPlaying: false,
+      playbackController: null,
 
       setLocale: (locale) => set({ locale }),
       setStarterLoops: (starterLoops) => set({ starterLoops }),
@@ -429,7 +439,20 @@ export const useProjectStore = create<ProjectStoreState>()(
       setExportResult: (lastExportPath, lastEncoderUsed) =>
         set({ lastExportPath, lastEncoderUsed }),
       setErrorKey: (errorKey) => set({ errorKey }),
-      setPlayback: (playbackTimeSec, isPlaying) => set({ playbackTimeSec, isPlaying })
+      setPlayback: (playbackTimeSec, isPlaying) => set({ playbackTimeSec, isPlaying }),
+      registerPlaybackController: (playbackController) => set({ playbackController }),
+      togglePlayback: () => {
+        const state = get();
+        if (state.isExporting) return;
+        state.playbackController?.togglePlay();
+      },
+      seekPlayback: (timeSec) => {
+        const state = get();
+        if (!state.ir) return;
+        const clamped = Math.max(0, Math.min(state.ir.audio.durationSec, timeSec));
+        state.playbackController?.seekTo(clamped);
+        set({ playbackTimeSec: clamped });
+      }
     }),
     {
       partialize: (state) => ({ ir: state.ir }),
