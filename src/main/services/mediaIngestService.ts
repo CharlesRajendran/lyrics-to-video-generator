@@ -140,6 +140,10 @@ export class MediaIngestService {
     return this.starterLoops.get(assetId) ?? this.localVisuals.get(assetId);
   }
 
+  registerExternalVisual(asset: VisualAsset): void {
+    this.localVisuals.set(asset.id, asset);
+  }
+
   async importAudio(filePath: string): Promise<AudioIngestResult> {
     if (!existsSync(filePath)) {
       throw Object.assign(new Error('File not found'), { code: 'FILE_NOT_FOUND' });

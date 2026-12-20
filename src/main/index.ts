@@ -8,6 +8,7 @@ import { ExportEngine } from './services/exportEngine';
 import { FfmpegRunner, resolveFfmpegBinaries } from './services/ffmpegRunner';
 import { MediaIngestService } from './services/mediaIngestService';
 import { APP_MEDIA_SCHEME, MediaProtocolService } from './services/mediaProtocol';
+import { PixabayService } from './services/pixabayService';
 import { SettingsService } from './services/settingsService';
 
 log.initialize();
@@ -96,12 +97,20 @@ if (!gotSingleInstanceLock) {
       resourcesRoot,
       scratchRoot
     );
+    const pixabayService = new PixabayService(
+      ffmpegRunner,
+      mediaProtocol,
+      ingestService,
+      scratchRoot
+    );
+    pixabayService.sweepExpiredCache();
     const exportEngine = new ExportEngine(ffmpegRunner, encoderProbe, ingestService, scratchRoot);
     const settingsService = new SettingsService();
 
     registerIpcHandlers({
       getMainWindow: () => mainWindow,
       ingestService,
+      pixabayService,
       exportEngine,
       settingsService
     });

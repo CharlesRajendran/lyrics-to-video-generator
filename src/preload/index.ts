@@ -15,6 +15,21 @@ const api: CreatorApi = {
   listStarterLoops() {
     return ipcRenderer.invoke(IPC_CHANNELS.MEDIA_LIST_STARTER_LOOPS);
   },
+  getPixabayKeyStatus() {
+    return ipcRenderer.invoke(IPC_CHANNELS.PIXABAY_GET_KEY_STATUS);
+  },
+  savePixabayKey(req) {
+    return ipcRenderer.invoke(IPC_CHANNELS.PIXABAY_SAVE_KEY, req);
+  },
+  clearPixabayKey() {
+    return ipcRenderer.invoke(IPC_CHANNELS.PIXABAY_CLEAR_KEY);
+  },
+  searchPixabay(req) {
+    return ipcRenderer.invoke(IPC_CHANNELS.PIXABAY_SEARCH, req);
+  },
+  downloadPixabayVideo(req) {
+    return ipcRenderer.invoke(IPC_CHANNELS.PIXABAY_DOWNLOAD, req);
+  },
   estimateExport(req) {
     return ipcRenderer.invoke(IPC_CHANNELS.EXPORT_ESTIMATE, req);
   },

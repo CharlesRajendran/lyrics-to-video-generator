@@ -21,6 +21,7 @@
     "src/renderer/**/*.tsx",
     "src/preload/index.d.ts",
     "src/shared/**/*.ts",
-    "src/shared/**/*.json"
+    "src/shared/**/*.json",
+    "tests/unit/projectStore.test.ts"
   ]
 }

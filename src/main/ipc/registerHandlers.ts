@@ -6,12 +6,14 @@ import { IPC_CHANNELS } from '../../shared/types/ipc';
 import {
   AppSettingsSchema,
   IpcErrorCodeSchema,
+  PixabayVideoHitSchema,
   ProjectTimelineIRSchema,
   type IpcErrorCode,
   type IpcResult
 } from '../../shared/types/models';
 import type { ExportEngine } from '../services/exportEngine';
 import type { MediaIngestService } from '../services/mediaIngestService';
+import type { PixabayService } from '../services/pixabayService';
 import type { SettingsService } from '../services/settingsService';
 
 const FilePathReqSchema = z.object({ filePath: z.string().min(1) });
@@ -26,6 +28,13 @@ const ExportStartReqSchema = z.object({
 const ExportCancelReqSchema = z.object({ jobId: z.string().min(1) });
 const OpenDialogReqSchema = z.object({ kind: z.enum(['audio', 'visual']) });
 const SaveDialogReqSchema = z.object({ defaultFileName: z.string().min(1) });
+const PixabaySaveKeySchema = z.object({ apiKey: z.string().min(1) });
+const PixabaySearchSchema = z.object({
+  query: z.string().max(120),
+  page: z.number().int().min(1).optional(),
+  perPage: z.number().int().min(3).max(24).optional()
+});
+const PixabayDownloadSchema = z.object({ hit: PixabayVideoHitSchema });
 
 function toIpcError(err: unknown): IpcResult<never> {
   const rawCode =
@@ -47,6 +56,7 @@ function toIpcError(err: unknown): IpcResult<never> {
 export interface HandlerDeps {
   getMainWindow: () => BrowserWindow | null;
   ingestService: MediaIngestService;
+  pixabayService: PixabayService;
   exportEngine: ExportEngine;
   settingsService: SettingsService;
 }
@@ -57,6 +67,60 @@ export function registerIpcHandlers(deps: HandlerDeps): void {
       const loops = await deps.ingestService.listStarterLoops();
       return { ok: true, data: loops } as const;
     } catch (err) {
+      return toIpcError(err);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PIXABAY_GET_KEY_STATUS, async () => {
+    try {
+      return { ok: true, data: deps.pixabayService.getKeyStatus() } as const;
+    } catch (err) {
+      return toIpcError(err);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PIXABAY_SAVE_KEY, async (_event, rawReq) => {
+    try {
+      const { apiKey } = PixabaySaveKeySchema.parse(rawReq);
+      return { ok: true, data: deps.pixabayService.saveKey(apiKey) } as const;
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return { ok: false, error: { code: 'INVALID_INPUT', i18nKey: 'error.INVALID_INPUT' } };
+      }
+      return toIpcError(err);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PIXABAY_CLEAR_KEY, async () => {
+    try {
+      return { ok: true, data: deps.pixabayService.clearKey() } as const;
+    } catch (err) {
+      return toIpcError(err);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PIXABAY_SEARCH, async (_event, rawReq) => {
+    try {
+      const { query, page, perPage } = PixabaySearchSchema.parse(rawReq);
+      const data = await deps.pixabayService.searchVideos(query, page, perPage);
+      return { ok: true, data } as const;
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return { ok: false, error: { code: 'INVALID_INPUT', i18nKey: 'error.INVALID_INPUT' } };
+      }
+      return toIpcError(err);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PIXABAY_DOWNLOAD, async (_event, rawReq) => {
+    try {
+      const { hit } = PixabayDownloadSchema.parse(rawReq);
+      const data = await deps.pixabayService.downloadHit(hit);
+      return { ok: true, data } as const;
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return { ok: false, error: { code: 'INVALID_INPUT', i18nKey: 'error.INVALID_INPUT' } };
+      }
       return toIpcError(err);
     }
   });

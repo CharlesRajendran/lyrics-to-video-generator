@@ -3,6 +3,7 @@ import type { LocaleCode } from '../shared/types/models';
 import { AudioDropzone } from './components/AudioDropzone';
 import { ExportDrawer } from './components/ExportDrawer';
 import { MoodAndVisualPicker } from './components/MoodAndVisualPicker';
+import { PixabayGallery } from './components/PixabayGallery';
 import { TimelineBar } from './components/TimelineBar';
 import { VideoPreview } from './components/VideoPreview';
 import { translate } from './i18n';
@@ -100,6 +101,8 @@ export function App() {
           <ExportDrawer />
         </>
       )}
+
+      <PixabayGallery />
     </div>
   );
 }

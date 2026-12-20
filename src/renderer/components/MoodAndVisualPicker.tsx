@@ -12,6 +12,7 @@ export function MoodAndVisualPicker() {
   const setMood = useProjectStore((s) => s.setMood);
   const setVisualMode = useProjectStore((s) => s.setVisualMode);
   const toggleClipSelection = useProjectStore((s) => s.toggleClipSelection);
+  const removeClipFromSequence = useProjectStore((s) => s.removeClipFromSequence);
   const addLocalVisual = useProjectStore((s) => s.addLocalVisual);
   const setErrorKey = useProjectStore((s) => s.setErrorKey);
 
@@ -84,7 +85,7 @@ export function MoodAndVisualPicker() {
       </div>
 
       {localVisuals.length > 0 && (
-        <div className="mood-grid">
+        <div className="mood-grid local-clips-scroll scroll-panel">
           {localVisuals.map((asset) => {
             const isSelected = selectedIds.has(asset.id);
             return (
@@ -103,6 +104,7 @@ export function MoodAndVisualPicker() {
                       asset.mediaType === 'image' ? 'visual.badgePhoto' : 'visual.badgeVideo'
                     )}
                   </span>
+                  {asset.source === 'pixabay' && <span className="badge">Pixabay</span>}
                   {asset.isLowRes && (
                     <span className="badge badge-warn">
                       {translate(locale, 'visual.warnLowRes')}
@@ -115,6 +117,36 @@ export function MoodAndVisualPicker() {
                   )}
                 </div>
               </button>
+            );
+          })}
+        </div>
+      )}
+
+      {ir.visual.clips.length > 0 && (
+        <div className="selected-queue scroll-panel">
+          {ir.visual.clips.map((c, idx) => {
+            const asset = allAssets.find((a) => a.id === c.assetId);
+            const label = asset
+              ? asset.source === 'bundled'
+                ? translate(locale, asset.titleKey)
+                : asset.titleKey
+              : c.assetId;
+            return (
+              <span key={`${c.assetId}-${idx}`} className="queue-pill">
+                <span>
+                  {idx + 1}. {label}
+                </span>
+                {ir.visual.clips.length > 1 && (
+                  <button
+                    type="button"
+                    className="queue-remove"
+                    disabled={isExporting}
+                    onClick={() => removeClipFromSequence(c.assetId)}
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
             );
           })}
         </div>

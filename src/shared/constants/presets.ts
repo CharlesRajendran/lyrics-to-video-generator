@@ -3,7 +3,7 @@ import type { ExportPresetId, MoodId, ProjectTimelineIR } from '../types/models'
 export const MIN_TRIM_DURATION_SEC = 1.0;
 export const LONG_AUDIO_WARN_SEC = 900; // 15 minutes
 export const MAX_AUDIO_DURATION_SEC = 3600; // 60 minutes
-export const MAX_MULTI_FLOW_CLIPS = 6;
+export const MAX_MULTI_FLOW_CLIPS = 12;
 export const DISK_HEADROOM_MULTIPLIER = 2.5;
 export const CONTAINER_OVERHEAD_MULTIPLIER = 1.03;
 export const REENCODE_AUDIO_BITRATE_KBPS = 256;
@@ -95,7 +95,8 @@ export const MOOD_CONFIGS: Record<MoodId, MoodConfig> = {
   }
 };
 
-const STREAM_COPY_CODECS = new Set(['aac', 'mp3']);
+// Only native AAC is universally playable in MP4 (QuickTime plays MP3-in-MP4 silently)
+const STREAM_COPY_CODECS = new Set(['aac']);
 
 export function canStreamCopyAudio(ir: ProjectTimelineIR): boolean {
   const uneditedTrim =

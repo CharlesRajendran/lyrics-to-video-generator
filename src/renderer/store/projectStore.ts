@@ -36,6 +36,7 @@ interface ProjectStoreState extends EditableState {
   setLocale: (locale: LocaleCode) => void;
   setStarterLoops: (loops: VisualAsset[]) => void;
   addLocalVisual: (asset: VisualAsset) => void;
+  removeClipFromSequence: (assetId: string) => void;
   setAudioDraft: (audio: AudioIngestResult, defaultMoodId?: MoodId, defaultPresetId?: ExportPresetId) => void;
   setMood: (moodId: MoodId) => void;
   setVisualMode: (mode: 'single-loop' | 'multi-flow') => void;
@@ -70,20 +71,46 @@ export const useProjectStore = create<ProjectStoreState>()(
       setStarterLoops: (starterLoops) => set({ starterLoops }),
       addLocalVisual: (asset) =>
         set((state) => {
-          const nextLocal = [...state.localVisuals, asset];
+          const alreadyListed = state.localVisuals.some((v) => v.id === asset.id);
+          const nextLocal = alreadyListed ? state.localVisuals : [...state.localVisuals, asset];
           if (!state.ir) return { localVisuals: nextLocal };
-          const clips =
-            state.ir.visual.mode === 'single-loop'
-              ? [{ assetId: asset.id, orderIndex: 0 }]
-              : state.ir.visual.clips.length < MAX_MULTI_FLOW_CLIPS
-                ? [
-                    ...state.ir.visual.clips,
-                    { assetId: asset.id, orderIndex: state.ir.visual.clips.length }
-                  ]
-                : state.ir.visual.clips;
+
+          const existingClips = state.ir.visual.clips;
+          if (existingClips.some((c) => c.assetId === asset.id)) {
+            return { localVisuals: nextLocal };
+          }
+          if (existingClips.length >= MAX_MULTI_FLOW_CLIPS) {
+            return { localVisuals: nextLocal };
+          }
+
+          // If adding a 2nd clip, automatically switch to multi-flow so previous clips are kept
+          const nextClips = [
+            ...existingClips,
+            { assetId: asset.id, orderIndex: existingClips.length }
+          ];
+          const nextMode = nextClips.length > 1 ? 'multi-flow' : state.ir.visual.mode;
           return {
             localVisuals: nextLocal,
-            ir: { ...state.ir, visual: { ...state.ir.visual, clips } }
+            ir: { ...state.ir, visual: { ...state.ir.visual, mode: nextMode, clips: nextClips } }
+          };
+        }),
+
+      removeClipFromSequence: (assetId) =>
+        set((state) => {
+          if (!state.ir || state.isExporting) return state;
+          const remaining = state.ir.visual.clips
+            .filter((c) => c.assetId !== assetId)
+            .map((c, idx) => ({ ...c, orderIndex: idx }));
+          if (remaining.length === 0) return state;
+          return {
+            ir: {
+              ...state.ir,
+              visual: {
+                ...state.ir.visual,
+                mode: remaining.length === 1 ? 'single-loop' : state.ir.visual.mode,
+                clips: remaining
+              }
+            }
           };
         }),
 
@@ -127,6 +154,7 @@ export const useProjectStore = create<ProjectStoreState>()(
             exportPresetId: defaultPresetId
           }
         });
+        useProjectStore.temporal.getState().clear();
       },
 
       setMood: (moodId) =>
@@ -222,6 +250,7 @@ export const useProjectStore = create<ProjectStoreState>()(
     }),
     {
       partialize: (state) => ({ ir: state.ir }),
+      equality: (pastState, currentState) => pastState.ir === currentState.ir,
       limit: 50
     }
   )

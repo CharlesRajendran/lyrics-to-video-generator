@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import WaveSurfer from 'wavesurfer.js';
-import RegionsPlugin from 'wavesurfer.js/dist/plugins/regions.esm.js';
+import RegionsPlugin, { type Region } from 'wavesurfer.js/dist/plugins/regions.esm.js';
+import { useStore } from 'zustand';
 import { translate } from '../i18n';
 import { useProjectStore } from '../store/projectStore';
 
@@ -13,13 +14,19 @@ export function TimelineBar() {
   const setVolumePercent = useProjectStore((s) => s.setVolumePercent);
   const setPlayback = useProjectStore((s) => s.setPlayback);
 
+  const pastCount = useStore(useProjectStore.temporal, (s) => s.pastStates.length);
+  const futureCount = useStore(useProjectStore.temporal, (s) => s.futureStates.length);
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const waveSurferRef = useRef<WaveSurfer | null>(null);
+  const trimRegionRef = useRef<Region | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
   const previewAssetId = ir?.audio.previewAssetId ?? null;
   const durationSec = ir?.audio.durationSec ?? 0;
+  const trimStartSec = ir?.audio.trimStartSec ?? 0;
+  const trimEndSec = ir?.audio.trimEndSec ?? 0;
 
   useEffect(() => {
     if (!containerRef.current || !previewAssetId || !ir) return;
@@ -57,17 +64,25 @@ export function TimelineBar() {
 
     ws.on('ready', () => {
       regions.clearRegions();
-      regions.addRegion({
+      const region = regions.addRegion({
         start: ir.audio.trimStartSec,
         end: ir.audio.trimEndSec,
         color: 'rgba(59, 130, 246, 0.2)',
         drag: false,
         resize: true
       });
+      trimRegionRef.current = region;
     });
 
     regions.on('region-updated', (region) => {
-      setTrim(region.start, region.end);
+      const current = useProjectStore.getState().ir;
+      if (
+        current &&
+        (Math.abs(region.start - current.audio.trimStartSec) > 0.02 ||
+          Math.abs(region.end - current.audio.trimEndSec) > 0.02)
+      ) {
+        setTrim(region.start, region.end);
+      }
     });
 
     ws.on('timeupdate', (currentTime) => {
@@ -86,6 +101,7 @@ export function TimelineBar() {
       ws.destroy();
       void audioCtx.close();
       waveSurferRef.current = null;
+      trimRegionRef.current = null;
       gainNodeRef.current = null;
       audioCtxRef.current = null;
     };
@@ -99,9 +115,19 @@ export function TimelineBar() {
     }
   }, [ir]);
 
-  if (!ir) return null;
+  // Keep the blue WaveSurfer trim highlight synced when Undo/Redo changes trim bounds
+  useEffect(() => {
+    const region = trimRegionRef.current;
+    if (!region) return;
+    if (
+      Math.abs(region.start - trimStartSec) > 0.02 ||
+      Math.abs(region.end - trimEndSec) > 0.02
+    ) {
+      region.setOptions({ start: trimStartSec, end: trimEndSec });
+    }
+  }, [trimStartSec, trimEndSec]);
 
-  const { undo, redo, pastStates, futureStates } = useProjectStore.temporal.getState();
+  if (!ir) return null;
 
   return (
     <div className="panel">
@@ -139,18 +165,18 @@ export function TimelineBar() {
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={isExporting || pastStates.length === 0}
-          onClick={() => undo()}
+          disabled={isExporting || pastCount === 0}
+          onClick={() => useProjectStore.temporal.getState().undo()}
         >
-          {translate(locale, 'timeline.undo')}
+          {translate(locale, 'timeline.undo')} ({pastCount})
         </button>
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={isExporting || futureStates.length === 0}
-          onClick={() => redo()}
+          disabled={isExporting || futureCount === 0}
+          onClick={() => useProjectStore.temporal.getState().redo()}
         >
-          {translate(locale, 'timeline.redo')}
+          {translate(locale, 'timeline.redo')} ({futureCount})
         </button>
       </div>
     </div>

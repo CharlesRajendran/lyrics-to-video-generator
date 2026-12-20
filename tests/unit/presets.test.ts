@@ -41,7 +41,7 @@ describe('presets & audio branching', () => {
     expect(MIN_TRIM_DURATION_SEC).toBe(1.0);
     expect(LONG_AUDIO_WARN_SEC).toBe(900);
     expect(MAX_AUDIO_DURATION_SEC).toBe(3600);
-    expect(MAX_MULTI_FLOW_CLIPS).toBe(6);
+    expect(MAX_MULTI_FLOW_CLIPS).toBe(12);
     expect(DISK_HEADROOM_MULTIPLIER).toBe(2.5);
   });
 
@@ -56,12 +56,12 @@ describe('presets & audio branching', () => {
     expect(mb1080).toBeCloseTo(241.64, 1);
   });
 
-  it('allows stream copy only for unedited AAC/MP3 at 100% volume', () => {
+  it('allows stream copy only for unedited AAC at 100% volume (re-encodes MP3 for QuickTime compatibility)', () => {
     expect(canStreamCopyAudio(makeIr())).toBe(true);
 
     const mp3Ir = makeIr();
     mp3Ir.audio.codec = 'mp3';
-    expect(canStreamCopyAudio(mp3Ir)).toBe(true);
+    expect(canStreamCopyAudio(mp3Ir)).toBe(false);
 
     const wavIr = makeIr();
     wavIr.audio.codec = 'pcm_s16le';

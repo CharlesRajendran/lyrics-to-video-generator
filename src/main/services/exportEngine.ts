@@ -313,7 +313,7 @@ export class ExportEngine {
       }
 
       const activeClips =
-        ir.visual.mode === 'single-loop' ? [orderedClips[0]] : orderedClips.slice(0, 6);
+        ir.visual.mode === 'single-loop' ? [orderedClips[0]] : orderedClips.slice(0, 12);
 
       // Stage 1: Compliance fast-path or sequential normalization (preserved across Stage 2 fallback retries)
       const stage1Paths: string[] = [];
@@ -501,6 +501,8 @@ export class ExportEngine {
             ...audioArgs,
             '-t',
             targetDurationSec.toFixed(3),
+            '-avoid_negative_ts',
+            'make_zero',
             '-movflags',
             '+faststart',
             outputPath

@@ -21,8 +21,8 @@ export const VisualAssetSchema = z.object({
   titleKey: z.string().min(1),
   moods: z.array(MoodIdSchema).min(1),
   mediaType: z.enum(['video', 'image']),
-  source: z.enum(['bundled', 'local']),
-  licenseType: z.enum(['CC0', 'UserOwned']),
+  source: z.enum(['bundled', 'local', 'pixabay']),
+  licenseType: z.enum(['CC0', 'UserOwned', 'Pixabay']),
   localPath: z.string().min(1),
   durationSec: z.number().positive(),
   width: z.number().int().positive(),
@@ -60,7 +60,7 @@ export const ProjectTimelineIRSchema = z
           })
         )
         .min(1)
-        .max(6)
+        .max(12)
     }),
     exportPresetId: ExportPresetIdSchema
   })
@@ -107,6 +107,25 @@ export const ExportProgressEventSchema = z.object({
 });
 export type ExportProgressEvent = z.infer<typeof ExportProgressEventSchema>;
 
+export const PixabayVideoHitSchema = z.object({
+  id: z.number().int().positive(),
+  tags: z.string(),
+  duration: z.number().positive(),
+  thumbnailUrl: z.string().url(),
+  videoUrl: z.string().url(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  user: z.string(),
+  pageUrl: z.string().url()
+});
+export type PixabayVideoHit = z.infer<typeof PixabayVideoHitSchema>;
+
+export const PixabayKeyStatusSchema = z.object({
+  configured: z.boolean(),
+  encryptionAvailable: z.boolean()
+});
+export type PixabayKeyStatus = z.infer<typeof PixabayKeyStatusSchema>;
+
 export const IpcErrorCodeSchema = z.enum([
   'INVALID_INPUT',
   'UNSUPPORTED_FORMAT',
@@ -114,7 +133,11 @@ export const IpcErrorCodeSchema = z.enum([
   'INSUFFICIENT_DISK_SPACE',
   'FFMPEG_FAILED',
   'CANCELLED',
-  'FILE_NOT_FOUND'
+  'FILE_NOT_FOUND',
+  'PIXABAY_KEY_MISSING',
+  'PIXABAY_AUTH_FAILED',
+  'PIXABAY_RATE_LIMITED',
+  'NETWORK_ERROR'
 ]);
 export type IpcErrorCode = z.infer<typeof IpcErrorCodeSchema>;
 

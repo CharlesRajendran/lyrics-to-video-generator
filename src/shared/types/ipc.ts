@@ -4,6 +4,8 @@ import type {
   EncoderCapability,
   ExportProgressEvent,
   IpcResult,
+  PixabayKeyStatus,
+  PixabayVideoHit,
   ProjectTimelineIR,
   VisualAsset
 } from './models';
@@ -12,6 +14,11 @@ export const IPC_CHANNELS = {
   MEDIA_IMPORT_AUDIO: 'media:importAudio',
   MEDIA_IMPORT_LOCAL_VISUAL: 'media:importLocalVisual',
   MEDIA_LIST_STARTER_LOOPS: 'media:listStarterLoops',
+  PIXABAY_GET_KEY_STATUS: 'pixabay:getKeyStatus',
+  PIXABAY_SAVE_KEY: 'pixabay:saveKey',
+  PIXABAY_CLEAR_KEY: 'pixabay:clearKey',
+  PIXABAY_SEARCH: 'pixabay:search',
+  PIXABAY_DOWNLOAD: 'pixabay:download',
   EXPORT_ESTIMATE: 'export:estimate',
   EXPORT_START: 'export:start',
   EXPORT_CANCEL: 'export:cancel',
@@ -42,6 +49,15 @@ export interface CreatorApi {
   importAudio(req: { filePath: string }): Promise<IpcResult<AudioIngestResult>>;
   importLocalVisual(req: { filePath: string }): Promise<IpcResult<VisualAsset>>;
   listStarterLoops(): Promise<IpcResult<VisualAsset[]>>;
+  getPixabayKeyStatus(): Promise<IpcResult<PixabayKeyStatus>>;
+  savePixabayKey(req: { apiKey: string }): Promise<IpcResult<PixabayKeyStatus>>;
+  clearPixabayKey(): Promise<IpcResult<PixabayKeyStatus>>;
+  searchPixabay(req: {
+    query: string;
+    page?: number;
+    perPage?: number;
+  }): Promise<IpcResult<{ totalHits: number; hits: PixabayVideoHit[] }>>;
+  downloadPixabayVideo(req: { hit: PixabayVideoHit }): Promise<IpcResult<VisualAsset>>;
   estimateExport(req: {
     ir: ProjectTimelineIR;
     outputDir: string;

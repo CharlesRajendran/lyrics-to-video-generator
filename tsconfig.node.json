@@ -25,5 +25,8 @@
     "src/shared/**/*.ts",
     "src/shared/**/*.json",
     "tests/**/*.ts"
+  ],
+  "exclude": [
+    "tests/unit/projectStore.test.ts"
   ]
 }

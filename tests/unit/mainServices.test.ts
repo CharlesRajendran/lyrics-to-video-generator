@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getCandidateEncoders } from '../../src/main/services/encoderProbe';
 import { parseProgressChunk, resolvePlatformDir } from '../../src/main/services/ffmpegRunner';
 import { isDemuxerBlocked, parseFrameRate } from '../../src/main/services/mediaIngestService';
+import { normalizePixabayHits } from '../../src/main/services/pixabayService';
 
 describe('main service helpers', () => {
   it('maps Node platforms to electron-builder OS directory names', () => {
@@ -50,5 +51,38 @@ describe('main service helpers', () => {
       'libvpx-vp9'
     ]);
     expect(mac[2].capability.requiresQuickTimeNotice).toBe(true);
+  });
+
+  it('normalizes Pixabay video API hits and skips malformed entries', () => {
+    const res = normalizePixabayHits({
+      totalHits: 2,
+      hits: [
+        {
+          id: 12345,
+          tags: 'rain, night, calm',
+          duration: 14,
+          user: 'nature_creator',
+          pageURL: 'https://pixabay.com/videos/id-12345/',
+          videos: {
+            large: {
+              url: 'https://cdn.pixabay.com/video/12345_large.mp4',
+              width: 1920,
+              height: 1080,
+              thumbnail: 'https://i.vimeocdn.com/video/12345_640x360.jpg'
+            }
+          }
+        },
+        {
+          id: 99999,
+          tags: 'broken entry without videos'
+        }
+      ]
+    });
+
+    expect(res.totalHits).toBe(2);
+    expect(res.hits).toHaveLength(1);
+    expect(res.hits[0].id).toBe(12345);
+    expect(res.hits[0].width).toBe(1920);
+    expect(res.hits[0].videoUrl).toContain('12345_large.mp4');
   });
 });
