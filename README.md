@@ -1,6 +1,8 @@
 # Audio-to-Video Creator (Desktop)
 
-Offline-first, zero-server Electron desktop app that turns audio recordings (songs, audiobooks, voice memos in any language) into calm/ASMR YouTube videos.
+Offline-first, zero-server Electron desktop app that turns audio recordings (songs, audiobooks, voice memos in any language) into calm/ASMR YouTube and Shorts videos.
+
+![Audio-to-Video Creator](docs/assets/app-preview.jpg)
 
 ## Development Setup
 
@@ -34,14 +36,15 @@ For local development only, you can also set `FFMPEG_PATH` and `FFPROBE_PATH` or
 
 ## Bundled Starter Loops
 
-Place six verified `CC0` 1080p 30 fps `yuv420p` H.264 loops (`~8–10 MB` each, `<= 60 MB` total) in `resources/starter-loops/`:
+Ten short 1080p 30 fps `yuv420p` H.264 stock video loops (Pixabay Content License) are bundled in `resources/starter-loops/`:
 
-- `calm-asmr.mp4`
-- `night-drive.mp4`
-- `rain-cozy.mp4`
-- `nature-drone.mp4`
-- `ocean-ambient.mp4`
-- `fireplace-warm.mp4`
+- `calm-asmr.mp4`, `night-drive.mp4`, `rain-cozy.mp4`, `nature-drone.mp4`, `ocean-ambient.mp4`, `fireplace-warm.mp4`, `drifting-clouds.mp4`, `forest-waterfall.mp4`, `starry-night.mp4`, `cozy-coffee.mp4`
+
+To refresh them locally with your own Pixabay API key:
+
+```bash
+PIXABAY_API_KEY=your_key node scripts/fetch-starter-loops.mjs
+```
 
 ## Launching Unsigned Builds (macOS 15 Sequoia & Windows 11)
 
