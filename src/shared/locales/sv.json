@@ -4,7 +4,7 @@
   "app.language": "Språk",
   "app.openLogs": "Öppna loggmappen",
   "dropzone.title": "Släpp din ljudfil här",
-  "dropzone.hint": "Stöder MP3, WAV, M4A, AAC, OGG, OPUS, FLAC eller ljud från MP4/MOV. Din originalfil ändras aldrig.",
+  "dropzone.hint": "Stöder ljudfilerna MP3, WAV, M4A, AAC, OGG, OPUS och FLAC. Din originalfil ändras aldrig.",
   "dropzone.button": "Välj ljudfil",
   "dropzone.longAudioWarning": "Inspelningen är längre än 15 minuter. Exporten kan ta längre tid och kräva mer diskutrymme.",
   "mood.sectionTitle": "Välj stämning",

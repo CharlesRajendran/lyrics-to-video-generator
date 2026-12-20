@@ -18,9 +18,7 @@ const ALLOWED_AUDIO_EXTENSIONS = new Set([
   '.aac',
   '.ogg',
   '.opus',
-  '.flac',
-  '.mp4',
-  '.mov'
+  '.flac'
 ]);
 
 const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.webm']);
@@ -183,23 +181,8 @@ export class MediaIngestService {
 
     const peaks = await this.runner.extractMonoPeaks(filePath, 2000);
 
-    // For video containers (.mp4/.mov), extract a lightweight preview .m4a so <audio> plays cleanly
-    let previewPath = filePath;
-    if (ext === '.mp4' || ext === '.mov') {
-      const previewDir = join(this.scratchRoot, 'preview');
-      mkdirSync(previewDir, { recursive: true });
-      const extractedPath = join(previewDir, `audio-${randomUUID()}.m4a`);
-      const res = await this.runner.runFfmpeg({
-        jobId: `preview-audio-${randomUUID()}`,
-        args: ['-i', filePath, '-vn', '-c:a', 'aac', '-b:a', '192k', extractedPath]
-      });
-      if (res.exitCode === 0) {
-        previewPath = extractedPath;
-      }
-    }
-
     const previewAssetId = `audio-${randomUUID()}`;
-    this.mediaProtocol.registerAsset(previewAssetId, previewPath);
+    this.mediaProtocol.registerAsset(previewAssetId, filePath);
 
     return {
       sourcePath: filePath,

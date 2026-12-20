@@ -4,7 +4,7 @@
   "app.language": "Language",
   "app.openLogs": "Open Logs Folder",
   "dropzone.title": "Drop your audio file here",
-  "dropzone.hint": "Supports MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, or MP4/MOV audio. Your original file is never modified.",
+  "dropzone.hint": "Supports MP3, WAV, M4A, AAC, OGG, OPUS, and FLAC audio files. Your original file is never modified.",
   "dropzone.button": "Choose Audio File",
   "dropzone.longAudioWarning": "This recording is over 15 minutes. Export may take longer and require extra free disk space.",
   "mood.sectionTitle": "Choose a Visual Mood",

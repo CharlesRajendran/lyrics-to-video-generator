@@ -223,7 +223,7 @@ export function registerIpcHandlers(deps: HandlerDeps): void {
           ? [
               {
                 name: 'Audio Files',
-                extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'mp4', 'mov']
+                extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'opus', 'flac']
               }
             ]
           : [
